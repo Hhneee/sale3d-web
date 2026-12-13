@@ -1,0 +1,67 @@
+﻿<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SALE3D — Thư Viện 150.000+ Model 3D Kiến Trúc &amp; Nội Thất</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="grid-bg" aria-hidden="true">
+    <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+  </div>
+
+  <div class="site-shell">
+    <header class="header">
+      <div class="header-inner">
+        <div class="brand" onclick="go('home')">
+          <div class="brand-box">3D</div>
+          <div>
+            <div class="brand-title">SALE3D</div>
+            <div class="brand-sub">INTERIOR &amp; 3D ASSETS</div>
+          </div>
+        </div>
+
+        <nav class="nav" id="headerNav"></nav>
+
+        <div class="header-actions">
+          <button class="btn-cart" id="cartBtn" onclick="go('cart')">GIỎ HÀNG (2)</button>
+          <div class="divider-v"></div>
+          <button class="btn-dark" onclick="go('account')">TÀI KHOẢN</button>
+        </div>
+      </div>
+    </header>
+
+    <main id="app" style="flex:1;"></main>
+
+    <footer class="footer">
+      <div class="footer-inner">
+        <div>
+          <div style="color:#FFFFFF;font-size:18px;font-weight:700;letter-spacing:2px;margin-bottom:8px;">SALE3D</div>
+          <div style="color:#A6A182;font-size:11px;font-weight:600;letter-spacing:1.2px;margin-bottom:14px;">150.000+ MODEL 3D CHUẨN TỶ LỆ</div>
+          <div style="color:#888888;font-size:12px;">Thư viện dành riêng cho kiến trúc sư và designer 3ds Max, SketchUp.</div>
+        </div>
+        <div>
+          <div style="color:#A6A182;font-size:11px;font-weight:600;letter-spacing:1.5px;margin-bottom:12px;">THANH TOÁN TỰ ĐỘNG</div>
+          <div style="color:#FFFFFF;font-size:13.5px;margin-bottom:8px;">SePay VietQR (1–2 phút)</div>
+          <div style="color:#FFFFFF;font-size:13.5px;margin-bottom:12px;">PayPal Quốc Tế (USD)</div>
+          <div style="color:#888888;font-size:11.5px;">Hỗ trợ: Zalo 0775 537 889</div>
+        </div>
+        <div>
+          <div style="color:#A6A182;font-size:11px;font-weight:600;letter-spacing:1.5px;margin-bottom:12px;">DANH MỤC CHÍNH</div>
+          <div style="color:#FFFFFF;font-size:13px;margin-bottom:8px;">3D Models · 3D Scenes · Textures</div>
+          <div style="color:#FFFFFF;font-size:13px;margin-bottom:16px;">Gói Thành Viên · Admin CSV</div>
+          <div style="color:#A6A182;font-size:11px;font-weight:600;letter-spacing:1.2px;">© 2026 SALE3D · DESIGN BY MAYYTECH</div>
+        </div>
+        <button class="up-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">UP</button>
+      </div>
+    </footer>
+  </div>
+
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+</body>
+</html>
