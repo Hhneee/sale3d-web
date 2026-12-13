@@ -17,6 +17,74 @@
   --muted: #888888;
   --border: #E5E5E0;
   --border-strong: #D4D4CE;
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --spring-snappy: cubic-bezier(0.22, 1.28, 0.36, 1);
+  --spring-gentle: cubic-bezier(0.2, 0.9, 0.3, 1);
+}
+
+/* Animate UI Motion Primitives */
+@keyframes pageEnter {
+  from { opacity: 0; transform: translateY(10px); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.96) translateY(-6px); filter: blur(3px); }
+  to { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+}
+@keyframes toastSpring {
+  from { opacity: 0; transform: translateY(18px) scale(0.94); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes barGrow {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+.page-anim { animation: pageEnter 380ms var(--ease-expo) both; }
+.reveal-item { opacity: 0; transform: translateY(14px); transition: opacity 480ms var(--ease-expo), transform 480ms var(--ease-expo); }
+.reveal-item.is-visible { opacity: 1; transform: translateY(0); }
+
+button:active, .model-card:active, .cat-cell:active {
+  transform: scale(0.975);
+  transition: transform 120ms var(--spring-snappy);
+}
+
+.search-dropdown { animation: popIn 200ms var(--spring-snappy) both; }
+.toast.show { display: block; animation: toastSpring 320ms var(--spring-snappy) both; }
+.bar-anim { transform-origin: bottom; animation: barGrow 700ms var(--ease-expo) both; }
+
+/* 3D Hero & Detail Canvas */
+.hero-3d-canvas {
+  position: absolute;
+  right: 48px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 300px;
+  height: 300px;
+  pointer-events: none;
+  z-index: 1;
+}
+.three-stage {
+  position: relative;
+  width: 100%;
+  height: 480px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border-strong);
+}
+.three-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-anim, .search-dropdown, .toast.show, .bar-anim { animation: none !important; }
+  .reveal-item { opacity: 1 !important; transform: none !important; transition: opacity 200ms ease !important; }
+  button:active, .model-card:active, .cat-cell:active { transform: none !important; }
+  .hero-3d-canvas { display: none; }
 }
 
 html, body {

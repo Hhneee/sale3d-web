@@ -38,6 +38,7 @@ const state = {
   dailyQuotaMax: 50,
   downloads: [MODELS[0], MODELS[1], MODELS[2], MODELS[5], MODELS[6], MODELS[7], MODELS[8], MODELS[9]],
   csvFixed: false,
+  detailMode: 'render',
 };
 
 function fmtVND(n) {
@@ -106,9 +107,9 @@ function renderHeader() {
   document.getElementById('cartBtn').textContent = `GIỎ HÀNG (${state.cart.length})`;
 }
 
-function modelCardHTML(m) {
+function modelCardHTML(m, idx = 0) {
   return `
-    <div class="model-card" onclick="go('detail', '${m.id}')">
+    <div class="model-card reveal-item" style="transition-delay:${Math.min(idx * 45, 360)}ms" onclick="go('detail', '${m.id}')">
       <div class="model-thumb">
         <img src="${m.img}" alt="${m.title}" loading="lazy" />
         <span class="badge-tag ${m.isPro ? 'badge-pro' : 'badge-free'}">${m.isPro ? 'PRO' : 'FREE'}</span>
@@ -140,6 +141,7 @@ function renderHome() {
             <div id="heroDropdown" class="search-dropdown" style="display:none;"></div>
           </div>
           <button class="details-link" onclick="go('catalog')"><span class="line"></span><span class="dot"></span><span>KHÁM PHÁ BỘ SƯU TẬP</span></button>
+          <div id="heroThreeBox" class="hero-3d-canvas"></div>
         </div>
       </section>
 
@@ -295,7 +297,22 @@ function renderDetail() {
     <div class="container">
       <div class="detail-split">
         <div>
-          <img id="detailMainImg" class="detail-main-img" src="${m.img}" alt="${m.title}" />
+          <div class="three-toolbar">
+            <div style="display:flex;gap:8px;">
+              <button class="${state.detailMode==='render'?'btn-dark':'btn-outline'}" style="padding:8px 16px;" onclick="state.detailMode='render';render()">ẢNH RENDER STUDIO</button>
+              <button class="${state.detailMode==='3d'?'btn-olive':'btn-outline'}" style="padding:8px 16px;" onclick="state.detailMode='3d';render()">XEM 3D TRỰC TIẾP (THREE.JS)</button>
+            </div>
+            ${state.detailMode==='3d' ? `
+              <div style="display:flex;gap:8px;">
+                <button class="btn-outline" style="padding:7px 14px;" onclick="window.__threeControls && window.__threeControls.togglePlay()">Play / Pause Xoay</button>
+                <button class="btn-outline" style="padding:7px 14px;" onclick="window.__threeControls && window.__threeControls.toggleWireframe()">Wireframe</button>
+              </div>
+            ` : ''}
+          </div>
+          ${state.detailMode==='3d'
+            ? `<div id="detailThreeStage" class="three-stage"></div>`
+            : `<img id="detailMainImg" class="detail-main-img" src="${m.img}" alt="${m.title}" />`
+          }
           <div class="thumb-row">
             ${[m.img, 'assets/cache/m02_vinhomes.jpg', 'assets/cache/m03_ramada.jpg', 'assets/cache/m04_baichay.jpg'].map((im, i) => `
               <img src="${im}" class="${i===0?'active':''}" onclick="document.getElementById('detailMainImg').src='${im}';document.querySelectorAll('.thumb-row img').forEach(x=>x.classList.remove('active'));this.classList.add('active')" />
@@ -569,7 +586,7 @@ function renderAdmin() {
             <div style="display:flex;align-items:flex-end;gap:12px;height:160px;border-bottom:1px solid #D4D4CE;padding-bottom:8px;">
               ${bars.map((v, i) => `
                 <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;">
-                  <div style="width:100%;height:${v}px;background:${i===11?'#A6A182':'#1B1B1B'};"></div>
+                  <div class="bar-anim" style="width:100%;height:${v}px;background:${i===11?'#A6A182':'#1B1B1B'};animation-delay:${i*40}ms;"></div>
                 </div>
               `).join('')}
             </div>
@@ -603,9 +620,33 @@ function renderAdmin() {
   `;
 }
 
+function initAnimations() {
+  const items = document.querySelectorAll('.reveal-item');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) {
+        entry.target.classList.add('is-visible');
+        io.unobserve(entry.target);
+      }
+    });
+  }, { threshold: 0.05 });
+  items.forEach((el) => io.observe(el));
+
+  if (window.__cleanupThree) window.__cleanupThree();
+  if (state.route === 'home' && window.__mountHeroThree) {
+    window.__mountHeroThree(document.getElementById('heroThreeBox'));
+  }
+  if (state.route === 'detail' && state.detailMode === '3d' && window.__mountDetailThree) {
+    window.__mountDetailThree(document.getElementById('detailThreeStage'), state.selectedModel);
+  }
+}
+
 function render() {
   renderHeader();
   const app = document.getElementById('app');
+  app.classList.remove('page-anim');
+  void app.offsetWidth;
+  app.classList.add('page-anim');
   if (state.route === 'home') app.innerHTML = renderHome();
   else if (state.route === 'catalog') app.innerHTML = renderCatalog();
   else if (state.route === 'detail') app.innerHTML = renderDetail();
@@ -613,6 +654,7 @@ function render() {
   else if (state.route === 'cart') app.innerHTML = renderCart();
   else if (state.route === 'membership') app.innerHTML = renderMembership();
   else if (state.route === 'admin') app.innerHTML = renderAdmin();
+  requestAnimationFrame(initAnimations);
 }
 
 render();
