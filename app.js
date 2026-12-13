@@ -144,7 +144,6 @@ function renderHome() {
             <div id="heroDropdown" class="search-dropdown" style="display:none;"></div>
           </div>
           <button class="details-link" onclick="go('catalog')"><span class="line"></span><span class="dot"></span><span>KHÁM PHÁ BỘ SƯU TẬP</span></button>
-          <div id="heroThreeBox" class="hero-3d-canvas"></div>
         </div>
       </section>
 
@@ -669,9 +668,6 @@ function initAnimations() {
   items.forEach((el) => io.observe(el));
 
   if (window.__cleanupThree) window.__cleanupThree();
-  if (state.route === 'home' && window.__mountHeroThree) {
-    window.__mountHeroThree(document.getElementById('heroThreeBox'));
-  }
   if (state.route === 'detail' && state.detailMode === '3d' && window.__mountDetailThree) {
     window.__mountDetailThree(document.getElementById('detailThreeStage'), state.selectedModel);
   }
