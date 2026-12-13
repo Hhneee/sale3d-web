@@ -39,6 +39,8 @@ const state = {
   downloads: [MODELS[0], MODELS[1], MODELS[2], MODELS[5], MODELS[6], MODELS[7], MODELS[8], MODELS[9]],
   csvFixed: false,
   detailMode: 'render',
+  catalogLimit: 9,
+  adminTab: 'overview',
 };
 
 function fmtVND(n) {
@@ -98,10 +100,11 @@ function renderHeader() {
     { id: 'home', label: 'TRANG CHỦ' },
     { id: 'catalog', label: '3D MODELS' },
     { id: 'membership', label: 'GÓI THÀNH VIÊN' },
-    { id: 'account', label: 'TÀI KHOẢN' },
     { id: 'admin', label: 'ADMIN CSV' },
   ];
-  document.getElementById('headerNav').innerHTML = navs.map(n =>
+  const navEl = document.getElementById('headerNav');
+  navEl.classList.remove('open');
+  navEl.innerHTML = navs.map(n =>
     `<button class="nav-link ${state.route === n.id ? 'active' : ''}" onclick="go('${n.id}')">${n.label}</button>`
   ).join('');
   document.getElementById('cartBtn').textContent = `GIỎ HÀNG (${state.cart.length})`;
@@ -223,9 +226,9 @@ function handleHeroSearch(val) {
   dd.style.display = 'block';
 }
 
-function renderCatalog() {
+function getFilteredModels() {
   const q = state.searchQuery.trim().toLowerCase();
-  const filtered = MODELS.filter(m => {
+  return MODELS.filter(m => {
     if (state.catFilter !== 'ALL' && m.cat !== state.catFilter) return false;
     if (state.typeFilter === 'PRO' && !m.isPro) return false;
     if (state.typeFilter === 'FREE' && m.isPro) return false;
@@ -233,6 +236,22 @@ function renderCatalog() {
     if (q && !m.title.toLowerCase().includes(q) && !m.cat.toLowerCase().includes(q)) return false;
     return true;
   });
+}
+
+function updateCatalogGrid(val) {
+  state.searchQuery = val;
+  const filtered = getFilteredModels();
+  const visible = filtered.slice(0, state.catalogLimit);
+  const grid = document.getElementById('catalogGridContainer');
+  const cnt = document.getElementById('catalogCount');
+  if (grid) grid.innerHTML = visible.map(modelCardHTML).join('');
+  if (cnt) cnt.textContent = `Meilisearch · ${visible.length} / ${filtered.length} mẫu khớp (150.000+ kho)`;
+  initAnimations();
+}
+
+function renderCatalog() {
+  const filtered = getFilteredModels();
+  const visible = filtered.slice(0, state.catalogLimit);
 
   return `
     <div class="page-banner">
@@ -261,21 +280,21 @@ function renderCatalog() {
 
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap;">
-            <div style="display:flex;gap:8px;align-items:center;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <button class="${state.typeFilter==='ALL'?'btn-dark':'btn-outline'}" style="padding:8px 14px;" onclick="state.typeFilter='ALL';render()">TẤT CẢ</button>
               <button class="${state.typeFilter==='PRO'?'btn-gold':'btn-outline'}" style="padding:8px 14px;" onclick="state.typeFilter='PRO';render()">PRO</button>
               <button class="${state.typeFilter==='FREE'?'btn-olive':'btn-outline'}" style="padding:8px 14px;" onclick="state.typeFilter='FREE';render()">FREE</button>
-              <span style="font-size:12px;color:#666;margin-left:8px;">Meilisearch · ${filtered.length} mẫu hiển thị / 150.000 model (118ms)</span>
+              <span id="catalogCount" style="font-size:12px;color:#555;margin-left:4px;">Meilisearch · ${visible.length} / ${filtered.length} mẫu khớp (150.000+ kho)</span>
             </div>
-            <input type="text" value="${state.searchQuery}" placeholder="Lọc nhanh tên model..." oninput="state.searchQuery=this.value;render()" style="border:1px solid #D4D4CE;padding:8px 14px;font-size:12.5px;min-width:240px;" />
+            <input type="text" value="${state.searchQuery}" placeholder="Lọc nhanh tên model..." oninput="updateCatalogGrid(this.value)" style="border:1px solid #D4D4CE;padding:8px 14px;font-size:12.5px;min-width:240px;" />
           </div>
 
-          <div class="model-grid">
-            ${filtered.map(modelCardHTML).join('')}
+          <div id="catalogGridContainer" class="model-grid">
+            ${visible.map(modelCardHTML).join('')}
           </div>
 
-          <div style="margin-top:28px;border:1px solid #A6A182;background:#FFFFFF;padding:14px;text-align:center;font-size:12px;font-weight:700;color:#A6A182;letter-spacing:1px;cursor:pointer;" onclick="showToast('Đang tải thêm 30 model từ kho 150.000 model...')">
-            CUỘN XUỐNG ĐỂ TẢI THÊM TỰ ĐỘNG (150.000+ MODEL) ↓
+          <div style="margin-top:28px;border:1px solid #5B563E;background:#FFFFFF;padding:14px;text-align:center;font-size:12px;font-weight:700;color:#5B563E;letter-spacing:1px;cursor:pointer;" onclick="state.catalogLimit+=6;render();showToast('Đã tải thêm model từ kho 150.000 model!')">
+            TẢI THÊM MODEL (ĐANG HIỂN THỊ ${visible.length} / 150.000+ MODEL) ↓
           </div>
         </div>
       </div>
@@ -374,16 +393,16 @@ function renderAccount() {
   return `
     <div class="container" style="padding-top:36px;padding-bottom:60px;">
       <h1 style="font-size:28px;font-weight:700;margin:0 0 24px;">TÀI KHOẢN &amp; LỊCH SỬ TẢI XUỐNG</h1>
-      <div style="display:grid;grid-template-columns:repeat(3,1fr);margin-bottom:32px;border:1px solid #D4D4CE;">
-        <div style="background:#FFF;padding:24px;border-right:1px solid #D4D4CE;">
-          <div style="font-size:11px;font-weight:600;color:#888;">HẠN MỨC PRO HÔM NAY</div>
-          <div style="font-size:28px;font-weight:700;margin-top:8px;">${state.dailyQuotaUsed} / ${state.dailyQuotaMax} <span style="font-size:12px;color:#A6A182;">RESET 00:00</span></div>
+      <div class="kpi-3">
+        <div style="background:#FFF;padding:24px;">
+          <div style="font-size:11px;font-weight:600;color:#666;">HẠN MỨC PRO HÔM NAY</div>
+          <div style="font-size:28px;font-weight:700;margin-top:8px;">${state.dailyQuotaUsed} / ${state.dailyQuotaMax} <span style="font-size:12px;color:#5B563E;">RESET 00:00</span></div>
         </div>
-        <div style="background:#FFF;padding:24px;border-right:1px solid #D4D4CE;">
-          <div style="font-size:11px;font-weight:600;color:#888;">MODEL ĐÃ SỞ HỮU</div>
+        <div style="background:#FFF;padding:24px;">
+          <div style="font-size:11px;font-weight:600;color:#666;">MODEL ĐÃ SỞ HỮU</div>
           <div style="font-size:28px;font-weight:700;margin-top:8px;">${state.downloads.length + 120}</div>
         </div>
-        <div style="background:#000;color:#FFF;padding:24px;display:flex;justify-content:space-between;align-items:center;">
+        <div style="background:#000;color:#FFF;padding:24px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
           <div>
             <div style="font-size:11px;font-weight:600;color:#A6A182;">GÓI THÀNH VIÊN</div>
             <div style="font-size:22px;font-weight:700;margin-top:6px;">UNLIMITED</div>
@@ -407,6 +426,24 @@ function renderAccount() {
   `;
 }
 
+function inlineQRSVG() {
+  const n = 21, size = 160, cell = size / n;
+  const isFinder = (r, c) =>
+    (r < 7 && c < 7 && (r === 0 || r === 6 || c === 0 || c === 6 || (r >= 2 && r <= 4 && c >= 2 && c <= 4))) ||
+    (r < 7 && c >= n - 7 && (r === 0 || r === 6 || c === n - 7 || c === n - 1 || (r >= 2 && r <= 4 && c >= n - 5 && c <= n - 3))) ||
+    (r >= n - 7 && c < 7 && (r === n - 7 || r === n - 1 || c === 0 || c === 6 || (r >= n - 5 && r <= n - 3 && c >= 2 && c <= 4)));
+  let rects = '';
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      const dataBit = ((r * 17 + c * 31 + r * c) % 5) < 2 && !(r < 8 && c < 8) && !(r < 8 && c >= n - 8) && !(r >= n - 8 && c < 8);
+      if (isFinder(r, c) || dataBit) {
+        rects += `<rect x="${(c * cell).toFixed(1)}" y="${(r * cell).toFixed(1)}" width="${cell.toFixed(1)}" height="${cell.toFixed(1)}" fill="#000"/>`;
+      }
+    }
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" style="background:#FFF;padding:8px;border:1px solid #D4D4CE;display:block;box-sizing:content-box;">${rects}</svg>`;
+}
+
 function renderCart() {
   const subtotal = state.cart.reduce((a, b) => a + b.price, 0);
   const discount = state.couponApplied ? Math.round(subtotal * 0.2) : 0;
@@ -416,10 +453,10 @@ function renderCart() {
     <div class="container" style="padding-top:36px;padding-bottom:60px;">
       <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #D4D4CE;padding-bottom:16px;margin-bottom:28px;flex-wrap:wrap;gap:12px;">
         <h1 style="font-size:26px;font-weight:700;margin:0;">GIỎ HÀNG &amp; THANH TOÁN</h1>
-        <div style="font-size:12px;color:#888;">01. Giỏ hàng › <strong style="color:#1B1B1B;">02. Thanh toán SePay / PayPal</strong> › 03. Tải file ngay</div>
+        <div style="font-size:12px;color:#666;">01. Giỏ hàng › <strong style="color:#1B1B1B;">02. Thanh toán SePay / PayPal</strong> › 03. Tải file ngay</div>
       </div>
 
-      <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:32px;">
+      <div class="cart-grid">
         <div>
           ${state.cart.length === 0 ? `<div style="background:#FFF;border:1px solid #E5E5E0;padding:40px;text-align:center;">Giỏ hàng đang trống. <button class="btn-olive" style="margin-left:12px;" onclick="go('catalog')">Chọn Model</button></div>` :
             state.cart.map((item, idx) => `
@@ -452,7 +489,7 @@ function renderCart() {
           <div style="background:#000;color:#A6A182;padding:16px 24px;font-size:12px;font-weight:700;letter-spacing:1.5px;">CHUYỂN KHOẢN VIETQR · SEPAY TỰ ĐỘNG</div>
           <div style="padding:24px;">
             <div style="display:flex;gap:24px;align-items:center;flex-wrap:wrap;">
-              <img src="https://api.qrserver.com/v1/create-qr-code/?size=170x170&data=SALE3D-89421-${total}" alt="VietQR" style="width:170px;height:170px;border:1px solid #E5E5E0;padding:8px;background:#FFF;" />
+              ${inlineQRSVG()}
               <div style="font-size:13px;line-height:1.9;">
                 <div><span style="color:#888;">Ngân hàng:</span> <strong>MB Bank</strong></div>
                 <div><span style="color:#888;">Số TK:</span> <strong>0775537889</strong></div>
@@ -480,7 +517,7 @@ function renderMembership() {
   const plans = [
     { name: 'Premium', sub: 'Cá nhân làm diễn họa nội thất', price: 350000 * mult, quota: '18 LƯỢT PRO / NGÀY', img: 'assets/cache/m03_ramada.jpg', features: ['Không giới hạn model FREE', 'Đầy đủ 3dsMax, FBX, OBJ & Texture 4K', 'Reset hạn mức mỗi ngày lúc 00:00 VN'], featured: false },
     { name: 'Unlimited', sub: 'Tối ưu cho studio & freelancer', price: 450000 * mult, quota: '50 LƯỢT PRO / NGÀY', img: 'assets/cache/hero_living.jpg', features: ['Bao gồm toàn bộ 3D Scenes & HDRI', 'Link tải tốc độ cao Cloudflare / VPS', 'Email nhắc gia hạn trước 3 ngày'], featured: true },
-    { name: 'Enterprise', sub: 'Công ty thiết kế & thi công', price: 4500000, quota: '100 LƯỢT PRO / NGÀY', img: 'assets/cache/m10_penthouse.jpg', features: ['Tiết kiệm 2 tháng so với gói tháng', 'Toàn bộ kho 150.000+ model & scene', 'Xuất hóa đơn & hỗ trợ riêng Zalo'], featured: false, forceYear: true },
+    { name: 'Enterprise', sub: 'Công ty thiết kế & thi công', price: 590000 * mult, quota: '100 LƯỢT PRO / NGÀY', img: 'assets/cache/m10_penthouse.jpg', features: ['Tiết kiệm hơn cho team nhiều máy', 'Toàn bộ kho 150.000+ model & scene', 'Xuất hóa đơn & hỗ trợ riêng Zalo'], featured: false },
   ];
 
   return `
@@ -535,11 +572,10 @@ function renderAdmin() {
             <div style="font-size:9px;color:#A6A182;letter-spacing:1px;">ADMIN CONSOLE</div>
           </div>
           <div style="margin-top:16px;">
-            <div class="admin-nav-item active">Tổng quan &amp; Doanh thu</div>
-            <div class="admin-nav-item" onclick="go('catalog')">Kho 150.000 Model</div>
-            <div class="admin-nav-item">Nhập hàng loạt CSV</div>
-            <div class="admin-nav-item">Đơn hàng SePay / PayPal</div>
-            <div class="admin-nav-item" onclick="go('membership')">Quản lý Gói thành viên</div>
+            <div class="admin-nav-item ${state.adminTab==='overview'?'active':''}" onclick="state.adminTab='overview';render()">Tổng quan &amp; Doanh thu</div>
+            <div class="admin-nav-item ${state.adminTab==='csv'?'active':''}" onclick="state.adminTab='csv';render()">Nhập hàng loạt CSV</div>
+            <div class="admin-nav-item ${state.adminTab==='orders'?'active':''}" onclick="state.adminTab='orders';render()">Đơn hàng SePay / PayPal</div>
+            <div class="admin-nav-item" onclick="go('catalog')">Mở Thư viện 150K →</div>
           </div>
         </div>
         <div style="padding:20px 24px;border-top:1px solid #2E2E2E;">
@@ -554,30 +590,30 @@ function renderAdmin() {
           <button class="btn-dark" onclick="showToast('Mở trình tải lên CSV & thư mục ảnh Direct Upload...')">+ Nhập CSV mới</button>
         </div>
 
-        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+        <div class="admin-kpis">
           <div style="background:#FFF;border:1px solid #E5E5E0;border-top:3px solid #A6A182;padding:18px;">
-            <div style="font-size:11px;color:#888;font-weight:600;">DOANH THU THÁNG 12</div>
+            <div style="font-size:11px;color:#666;font-weight:600;">DOANH THU THÁNG 12</div>
             <div style="font-size:22px;font-weight:700;margin:8px 0;">84.500.000đ</div>
-            <div style="font-size:11px;color:#A6A182;font-weight:600;">+18.4% so với tháng 11</div>
+            <div style="font-size:11px;color:#5B563E;font-weight:600;">+18.4% so với tháng 11</div>
           </div>
           <div style="background:#FFF;border:1px solid #E5E5E0;border-top:3px solid #1B1B1B;padding:18px;">
-            <div style="font-size:11px;color:#888;font-weight:600;">ĐƠN HÀNG HÔM NAY</div>
+            <div style="font-size:11px;color:#666;font-weight:600;">ĐƠN HÀNG HÔM NAY</div>
             <div style="font-size:22px;font-weight:700;margin:8px 0;">142 đơn</div>
             <div style="font-size:11px;color:#555;">SePay (118) · PayPal (24)</div>
           </div>
-          <div style="background:#FFF;border:1px solid #E5E5E0;border-top:3px solid #C69123;padding:18px;">
-            <div style="font-size:11px;color:#888;font-weight:600;">LƯỢT TẢI TRONG NGÀY</div>
+          <div style="background:#FFF;border:1px solid #E5E5E0;border-top:3px solid #8E640B;padding:18px;">
+            <div style="font-size:11px;color:#666;font-weight:600;">LƯỢT TẢI TRONG NGÀY</div>
             <div style="font-size:22px;font-weight:700;margin:8px 0;">4,890 lượt</div>
             <div style="font-size:11px;color:#555;">FREE (3,120) · PRO (1,770)</div>
           </div>
           <div style="background:#FFF;border:1px solid #E5E5E0;border-top:3px solid #1B1B1B;padding:18px;">
-            <div style="font-size:11px;color:#888;font-weight:600;">TỔNG KHO LƯU TRỮ</div>
+            <div style="font-size:11px;color:#666;font-weight:600;">TỔNG KHO LƯU TRỮ</div>
             <div style="font-size:22px;font-weight:700;margin:8px 0;">150,000</div>
             <div style="font-size:11px;color:#555;">9.9 TB · Hetzner Storage Box</div>
           </div>
         </div>
 
-        <div style="display:grid;grid-template-columns:1.3fr 1fr;gap:20px;">
+        <div class="admin-charts">
           <div style="background:#FFF;border:1px solid #E5E5E0;padding:24px;">
             <div style="display:flex;justify-content:space-between;margin-bottom:20px;">
               <strong style="font-size:14px;">Biểu đồ Doanh thu 12 tháng (Triệu VNĐ)</strong>
